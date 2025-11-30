@@ -23,6 +23,7 @@ set(net_SRCS
   TcpClient.cc
   TcpConnection.cc
   TcpServer.cc
+  UdpServer.cc
   Timer.cc
   TimerQueue.cc
   )
@@ -49,6 +50,7 @@ set(HEADERS
   TcpClient.h
   TcpConnection.h
   TcpServer.h
+  UdpServer.h
   TimerId.h
   )
 install(FILES ${HEADERS} DESTINATION include/muduo/net)
