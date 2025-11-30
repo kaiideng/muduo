@@ -1,0 +1,40 @@
+{
+  "tcp_port": 8888,
+  "udp_port": 8889,
+  "thread_pool_size": 8,
+  "tcp_thread_num": 4,
+  "udp_thread_num": 4,
+  "max_connections": 100000,
+  "tcp_receive_buffer_size": 65536,
+  "tcp_send_buffer_size": 65536,
+  "udp_receive_buffer_size": 65536,
+  "udp_send_buffer_size": 65536,
+  "log_file": "/var/log/iot_gateway.log",
+  "log_level": "INFO",
+  "log_rotation_size": 10485760,
+  "log_flush_interval": 3,
+  "protocol_parsers": [
+    {
+      "vendor": "VendorA",
+      "enabled": true
+    },
+    {
+      "vendor": "VendorB",
+      "enabled": true
+    },
+    {
+      "vendor": "VendorC",
+      "enabled": true
+    }
+  ],
+  "data_routes": [
+    {
+      "device_id": "device001",
+      "business_module": "module1"
+    },
+    {
+      "device_id": "device002",
+      "business_module": "module2"
+    }
+  ]
+}
