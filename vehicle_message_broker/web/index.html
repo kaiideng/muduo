@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>车联网消息代理监控</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.3.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/socket.io-client@4.7.1/dist/socket.io.min.js"></script>
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .container {
+            max-width: 1400px;
+        }
+        .card {
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 12px rgba(0, 0, 0, 0.15);
+        }
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 12px 12px 0 0 !important;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+        .stat-card {
+            text-align: center;
+            padding: 20px;
+        }
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #667eea;
+        }
+        .stat-label {
+            font-size: 0.9rem;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+        .terminal-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .terminal-item {
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            background-color: white;
+            border-left: 4px solid #667eea;
+            transition: all 0.3s ease;
+        }
+        .terminal-item:hover {
+            background-color: #f8f9fa;
+            transform: translateX(5px);
+        }
+        .terminal-item.online {
+            border-left-color: #28a745;
+        }
+        .terminal-item.offline {
+            border-left-color: #dc3545;
+            opacity: 0.7;
+        }
+        .terminal-id {
+            font-weight: 600;
+            color: #343a40;
+        }
+        .terminal-status {
+            float: right;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        .status-online {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .status-offline {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+        .nav-tabs .nav-link {
+            border-radius: 8px 8px 0 0;
+            margin-right: 5px;
+            font-weight: 500;
+        }
+        .nav-tabs .nav-link.active {
+            background-color: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #6c757d;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .connection-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+        .connection-badge {
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: 600;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .connected {
+            background-color: #28a745;
+            color: white;
+        }
+        .disconnected {
+            background-color: #dc3545;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="connection-status">
+        <span class="connection-badge disconnected" id="connectionStatus">
+            <i class="fas fa-circle"></i> 未连接
+        </span>
+    </div>
+
+    <div class="container mt-4">
+        <h1 class="text-center mb-4">
+            <i class="fas fa-car-crash"></i> 车联网消息代理监控
+        </h1>
+
+        <!-- 统计卡片 -->
+        <div class="row">
+            <div class="col-md-3">
+                <div class="card">
+                    <div class="card-body stat-card">
+                        <div class="stat-value" id="totalTerminals">0</div>
+                        <div class="stat-label">总终端数</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card">
+                    <div class="card-body stat-card">
+                        <div class="stat-value" id="onlineTerminals">0</div>
+                        <div class="stat-label">在线终端数</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card">
+                    <div class="card-body stat-card">
+                        <div class="stat-value" id="totalMessages">0</div>
+                        <div class="stat-label">总消息数</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card">
+                    <div class="card-body stat-card">
+                        <div class="stat-value" id="avgDelay">0</div>
+                        <div class="stat-label">平均延迟 (ms)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 图表区域 -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-chart-pie"></i> 消息优先级分布
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="priorityChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-chart-line"></i> 压缩效率
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="compressionChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 终端列表 -->
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-list"></i> 终端状态列表
+            </div>
+            <div class="card-body">
+                <ul class="nav nav-tabs" id="terminalTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="all-tab" data-bs-toggle="tab" data-bs-target="#all-terminals" type="button" role="tab" aria-controls="all-terminals" aria-selected="true">
+                            全部终端 <span class="badge bg-secondary" id="allCount">0</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="online-tab" data-bs-toggle="tab" data-bs-target="#online-terminals" type="button" role="tab" aria-controls="online-terminals" aria-selected="false">
+                            在线终端 <span class="badge bg-success" id="onlineCount">0</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="offline-tab" data-bs-toggle="tab" data-bs-target="#offline-terminals" type="button" role="tab" aria-controls="offline-terminals" aria-selected="false">
+                            离线终端 <span class="badge bg-danger" id="offlineCount">0</span>
+                        </button>
+                    </li>
+                </ul>
+                <div class="tab-content mt-3" id="terminalTabsContent">
+                    <div class="tab-pane fade show active" id="all-terminals" role="tabpanel" aria-labelledby="all-tab">
+                        <div class="terminal-list" id="allTerminalList">
+                            <div class="loading">
+                                <div class="spinner"></div>
+                                <p>加载中...</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="online-terminals" role="tabpanel" aria-labelledby="online-tab">
+                        <div class="terminal-list" id="onlineTerminalList">
+                            <div class="loading">
+                                <div class="spinner"></div>
+                                <p>加载中...</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tab-pane fade" id="offline-terminals" role="tabpanel" aria-labelledby="offline-tab">
+                        <div class="terminal-list" id="offlineTerminalList">
+                            <div class="loading">
+                                <div class="spinner"></div>
+                                <p>加载中...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 实时消息日志 -->
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-stream"></i> 实时消息日志
+            </div>
+            <div class="card-body">
+                <div class="terminal-list" id="messageLog" style="max-height: 300px;">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <p>等待消息...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // WebSocket连接
+        const socket = io('http://localhost:9001');
+        
+        // 连接状态
+        let isConnected = false;
+        
+        // 终端列表
+        let terminals = [];
+        
+        // 统计数据
+        let stats = {
+            totalTerminals: 0,
+            onlineTerminals: 0,
+            totalMessages: 0,
+            avgDelay: 0,
+            emergencyMessages: 0,
+            highPriorityMessages: 0,
+            normalPriorityMessages: 0,
+            lowPriorityMessages: 0,
+            compressedMessages: 0,
+            decompressionErrors: 0
+        };
+        
+        // 图表
+        let priorityChart = null;
+        let compressionChart = null;
+        
+        // 初始化图表
+        function initCharts() {
+            // 消息优先级分布图表
+            const priorityCtx = document.getElementById('priorityChart').getContext('2d');
+            priorityChart = new Chart(priorityCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['紧急', '高', '普通', '低'],
+                    datasets: [{
+                        data: [0, 0, 0, 0],
+                        backgroundColor: [
+                            '#dc3545',
+                            '#ffc107',
+                            '#28a745',
+                            '#17a2b8'
+                        ],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        },
+                        title: {
+                            display: true,
+                            text: '消息优先级分布'
+                        }
+                    }
+                }
+            });
+            
+            // 压缩效率图表
+            const compressionCtx = document.getElementById('compressionChart').getContext('2d');
+            compressionChart = new Chart(compressionCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['压缩消息数', '解压错误数'],
+                    datasets: [{
+                        label: '数量',
+                        data: [0, 0],
+                        backgroundColor: [
+                            '#667eea',
+                            '#dc3545'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        title: {
+                            display: true,
+                            text: '压缩效率统计'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 更新统计数据
+        function updateStats(newStats) {
+            stats = Object.assign(stats, newStats);
+            
+            // 更新统计卡片
+            document.getElementById('totalTerminals').textContent = stats.totalTerminals;
+            document.getElementById('onlineTerminals').textContent = stats.onlineTerminals;
+            document.getElementById('totalMessages').textContent = stats.totalMessages;
+            document.getElementById('avgDelay').textContent = stats.avgDelay;
+            
+            // 更新优先级图表
+            if (priorityChart) {
+                priorityChart.data.datasets[0].data = [
+                    stats.emergencyMessages,
+                    stats.highPriorityMessages,
+                    stats.normalPriorityMessages,
+                    stats.lowPriorityMessages
+                ];
+                priorityChart.update();
+            }
+            
+            // 更新压缩图表
+            if (compressionChart) {
+                compressionChart.data.datasets[0].data = [
+                    stats.compressedMessages,
+                    stats.decompressionErrors
+                ];
+                compressionChart.update();
+            }
+        }
+        
+        // 更新终端列表
+        function updateTerminalList(newTerminals) {
+            terminals = newTerminals;
+            
+            // 更新标签页计数
+            document.getElementById('allCount').textContent = terminals.length;
+            document.getElementById('onlineCount').textContent = terminals.filter(t => t.online).length;
+            document.getElementById('offlineCount').textContent = terminals.filter(t => !t.online).length;
+            
+            // 渲染终端列表
+            renderTerminalList('allTerminalList', terminals);
+            renderTerminalList('onlineTerminalList', terminals.filter(t => t.online));
+            renderTerminalList('offlineTerminalList', terminals.filter(t => !t.online));
+        }
+        
+        // 渲染终端列表
+        function renderTerminalList(containerId, terminalList) {
+            const container = document.getElementById(containerId);
+            
+            if (terminalList.length === 0) {
+                container.innerHTML = '<div class="text-center text-muted py-3">暂无终端数据</div>';
+                return;
+            }
+            
+            container.innerHTML = terminalList.map(terminal => `
+                <div class="terminal-item ${terminal.online ? 'online' : 'offline'}">
+                    <div class="terminal-id">${terminal.terminalId}</div>
+                    <div class="terminal-status ${terminal.online ? 'status-online' : 'status-offline'}">
+                        <i class="fas fa-circle"></i> ${terminal.online ? '在线' : '离线'}
+                    </div>
+                    <div class="clearfix"></div>
+                    ${terminal.position ? `
+                        <div class="mt-2 text-sm text-muted">
+                            <i class="fas fa-map-marker-alt"></i> 
+                            ${terminal.position.latitude.toFixed(6)}, ${terminal.position.longitude.toFixed(6)}
+                        </div>
+                    ` : ''}
+                    <div class="mt-1 text-xs text-muted">
+                        <i class="fas fa-clock"></i> 
+                        最后心跳: ${terminal.lastHeartbeat || 'N/A'}
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // 添加消息日志
+        function addMessageLog(message) {
+            const logContainer = document.getElementById('messageLog');
+            const timestamp = new Date().toLocaleTimeString('zh-CN');
+            
+            const logItem = document.createElement('div');
+            logItem.className = 'terminal-item';
+            logItem.innerHTML = `
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="terminal-id">${message.messageId}</div>
+                    <div class="terminal-status status-online">
+                        <i class="fas fa-circle"></i> ${getMessagePriorityLabel(message.priority)}
+                    </div>
+                </div>
+                <div class="mt-1 text-sm">
+                    <i class="fas fa-arrow-right"></i> 
+                    ${message.sourceId} -> ${message.targetId}
+                </div>
+                <div class="mt-1 text-xs text-muted">
+                    <i class="fas fa-clock"></i> ${timestamp}
+                </div>
+                ${message.content ? `
+                    <div class="mt-2 text-xs bg-light p-2 rounded">
+                        ${message.content}
+                    </div>
+                ` : ''}
+            `;
+            
+            logContainer.insertBefore(logItem, logContainer.firstChild);
+            
+            // 限制日志数量
+            while (logContainer.children.length > 50) {
+                logContainer.removeChild(logContainer.lastChild);
+            }
+        }
+        
+        // 获取消息优先级标签
+        function getMessagePriorityLabel(priority) {
+            const labels = ['紧急', '高', '普通', '低'];
+            return labels[priority] || '未知';
+        }
+        
+        // WebSocket事件处理
+        socket.on('connect', () => {
+            console.log('Connected to server');
+            isConnected = true;
+            document.getElementById('connectionStatus').className = 'connection-badge connected';
+            document.getElementById('connectionStatus').innerHTML = '<i class="fas fa-circle"></i> 已连接';
+        });
+        
+        socket.on('disconnect', () => {
+            console.log('Disconnected from server');
+            isConnected = false;
+            document.getElementById('connectionStatus').className = 'connection-badge disconnected';
+            document.getElementById('connectionStatus').innerHTML = '<i class="fas fa-circle"></i> 未连接';
+        });
+        
+        socket.on('stats', (data) => {
+            updateStats(data);
+        });
+        
+        socket.on('terminals', (data) => {
+            updateTerminalList(data);
+        });
+        
+        socket.on('terminalStatusChange', (data) => {
+            const terminal = terminals.find(t => t.terminalId === data.terminalId);
+            if (terminal) {
+                terminal.online = data.online;
+                terminal.lastHeartbeat = data.lastHeartbeat;
+                if (data.position) {
+                    terminal.position = data.position;
+                }
+                updateTerminalList(terminals);
+            }
+        });
+        
+        socket.on('message', (data) => {
+            addMessageLog(data);
+        });
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            initCharts();
+            
+            // 定期请求数据
+            setInterval(() => {
+                if (isConnected) {
+                    socket.emit('getStats');
+                    socket.emit('getTerminals');
+                }
+            }, 1000); // 每秒更新一次
+        });
+    </script>
+</body>
+</html>
