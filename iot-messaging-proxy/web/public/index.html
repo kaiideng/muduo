@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>车联网消息代理监控系统</title>
+    <link rel="stylesheet" href="/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="header-content">
+                <h1>🚗 车联网消息代理监控系统</h1>
+                <div class="header-meta">
+                    <span id="lastUpdate">上次更新: --:--:--</span>
+                    <span id="systemStatus" class="status-status status-online">系统在线</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="dashboard">
+            <!-- 状态概览 -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon connections">📡</div>
+                    <div class="stat-content">
+                        <div class="stat-label">当前连接数</div>
+                        <div class="stat-value" id="currentConnections">0</div>
+                        <div class="stat-change positive">+0 (0%)</div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon messages">📧</div>
+                    <div class="stat-content">
+                        <div class="stat-label">总消息数</div>
+                        <div class="stat-value" id="totalMessages">0</div>
+                        <div class="stat-change">+0 (0%)</div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon compression">📦</div>
+                    <div class="stat-content">
+                        <div class="stat-label">压缩效率</div>
+                        <div class="stat-value" id="compressionRatio">0.0%</div>
+                        <div class="stat-change positive">+0.0%</div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon emergency">🚨</div>
+                    <div class="stat-content">
+                        <div class="stat-label">紧急消息数</div>
+                        <div class="stat-value" id="emergencyMessages">0</div>
+                        <div class="stat-change">+0 (0%)</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 图表区域 -->
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h3>消息优先级分布</h3>
+                    <div class="chart-container">
+                        <canvas id="priorityChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <h3>消息流量统计</h3>
+                    <div class="chart-container">
+                        <canvas id="trafficChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <h3>终端类型分布</h3>
+                    <div class="chart-container">
+                        <canvas id="terminalTypeChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <h3>压缩效率趋势</h3>
+                    <div class="chart-container">
+                        <canvas id="compressionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 终端列表 -->
+            <div class="terminal-section">
+                <div class="section-header">
+                    <h2>终端列表</h2>
+                    <div class="section-actions">
+                        <input type="text" id="terminalSearch" placeholder="搜索终端ID...">
+                        <select id="terminalTypeFilter">
+                            <option value="all">所有类型</option>
+                            <option value="0">车载终端</option>
+                            <option value="1">路侧设备</option>
+                            <option value="2">云端服务器</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="terminal-table-container">
+                    <table class="terminal-table">
+                        <thead>
+                            <tr>
+                                <th>终端ID</th>
+                                <th>类型</th>
+                                <th>状态</th>
+                                <th>位置</th>
+                                <th>最后活跃</th>
+                            </tr>
+                        </thead>
+                        <tbody id="terminalTableBody">
+                            <tr>
+                                <td colspan="5" class="empty-state">暂无终端数据</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/app.js"></script>
+</body>
+</html>
