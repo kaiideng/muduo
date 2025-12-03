@@ -1,0 +1,25 @@
+# 编译生成的文件
+build/
+*.o
+*.so
+*.a
+rtproxy
+
+# 临时文件
+*.swp
+*.swo
+*~
+.DS_Store
+
+# 日志文件
+*.log
+logs/
+
+# 配置文件
+*.ini
+*.conf
+*.xml
+*.json
+
+# 操作系统文件
+Thumbs.db
