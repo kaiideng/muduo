@@ -1,0 +1,43 @@
+# 编译生成的文件
+build/
+*.o
+*.so
+*.a
+*.lib
+*.dll
+*.exe
+
+# 日志文件
+*.log
+logs/
+/var/log/gateway/
+
+# 配置文件
+config/*.conf
+!config/gateway.conf.example
+
+# 临时文件
+*.tmp
+*.swp
+*.swo
+*~
+.DS_Store
+
+# IDE文件
+.vscode/
+.idea/
+*.project
+*.cproject
+*.settings/
+
+# 文档生成
+Doxygen/
+docs/html/
+docs/latex/
+
+# 测试文件
+*.test
+*.spec
+
+# 操作系统文件
+Thumbs.db
