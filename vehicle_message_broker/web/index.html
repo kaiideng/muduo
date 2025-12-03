@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>车联网消息代理监控系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/8.0.1/normalize.min.css">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 24px 32px;
+            margin-bottom: 32px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: #2d3748;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .status-badge.online {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status-badge.offline {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+        }
+        
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #4a5568;
+            margin: 0;
+        }
+        
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+        
+        .card-icon.blue {
+            background: #ebf8ff;
+            color: #3182ce;
+        }
+        
+        .card-icon.green {
+            background: #f0fff4;
+            color: #38a169;
+        }
+        
+        .card-icon.purple {
+            background: #faf5ff;
+            color: #805ad5;
+        }
+        
+        .card-icon.orange {
+            background: #fffaf0;
+            color: #dd6b20;
+        }
+        
+        .card-value {
+            font-size: 36px;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 8px;
+        }
+        
+        .card-description {
+            font-size: 14px;
+            color: #718096;
+        }
+        
+        .chart-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        .chart-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #4a5568;
+            margin-bottom: 20px;
+        }
+        
+        .terminal-list {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        .terminal-list h2 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #4a5568;
+            margin-bottom: 20px;
+        }
+        
+        .terminal-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px;
+            background: #f7fafc;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            transition: background 0.3s ease;
+        }
+        
+        .terminal-item:hover {
+            background: #edf2f7;
+        }
+        
+        .terminal-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .terminal-id {
+            font-weight: 600;
+            color: #2d3748;
+        }
+        
+        .terminal-location {
+            font-size: 14px;
+            color: #718096;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+        
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #48bb78, #38a169);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 12px;
+            }
+            
+            h1 {
+                font-size: 22px;
+            }
+            
+            .dashboard {
+                grid-template-columns: 1fr;
+                gap: 16px;
+            }
+            
+            .card {
+                padding: 20px;
+            }
+            
+            .card-value {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>
+                <i class="fas fa-project-diagram"></i>
+                车联网消息代理监控系统
+            </h1>
+        </header>
+        
+        <div class="dashboard">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">在线终端数量</h3>
+                    <div class="card-icon blue">
+                        <i class="fas fa-car"></i>
+                    </div>
+                </div>
+                <div class="card-value" id="onlineTerminals">0</div>
+                <div class="card-description">当前连接的终端</div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">消息调度率</h3>
+                    <div class="card-icon green">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                </div>
+                <div class="card-value" id="messageRate">0</div>
+                <div class="card-description">每秒处理的消息数</div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">压缩效率</h3>
+                    <div class="card-icon purple">
+                        <i class="fas fa-compress-alt"></i>
+                    </div>
+                </div>
+                <div class="card-value" id="compressionRatio">0%</div>
+                <div class="card-description">平均压缩比</div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">待发送消息</h3>
+                    <div class="card-icon orange">
+                        <i class="fas fa-envelope"></i>
+                    </div>
+                </div>
+                <div class="card-value" id="pendingMessages">0</div>
+                <div class="card-description">终端离线时的待发送消息</div>
+            </div>
+        </div>
+        
+        <div class="chart-container">
+            <h2 class="chart-title">消息优先级分布</h2>
+            <div style="height: 300px; position: relative;">
+                <canvas id="priorityChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-container">
+            <h2 class="chart-title">终端位置分布</h2>
+            <div style="height: 400px; position: relative; background: #f7fafc; border-radius: 8px; overflow: hidden;">
+                <div style="padding: 20px; text-align: center; color: #718096;">
+                    <i class="fas fa-map-marker-alt" style="font-size: 48px; margin-bottom: 16px; color: #cbd5e0;"></i>
+                    <p>地图可视化功能将在后续版本中实现</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="terminal-list">
+            <h2>在线终端详情</h2>
+            <div id="terminalList">
+                <div style="text-align: center; padding: 40px; color: #718096;">
+                    <i class="fas fa-car" style="font-size: 48px; margin-bottom: 16px; color: #cbd5e0;"></i>
+                    <p>暂无在线终端</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script>
+        // 初始化消息优先级分布图表
+        const ctx = document.getElementById('priorityChart').getContext('2d');
+        const priorityChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['紧急', '高', '中', '低'],
+                datasets: [{
+                    data: [0, 0, 0, 0],
+                    backgroundColor: [
+                        '#f56565',
+                        '#ed8936',
+                        '#ecc94b',
+                        '#48bb78'
+                    ],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            font: {
+                                size: 12
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        
+        // 模拟数据更新
+        function updateData() {
+            // 模拟在线终端数量
+            const onlineTerminals = Math.floor(Math.random() * 150000) + 100000;
+            document.getElementById('onlineTerminals').textContent = onlineTerminals.toLocaleString();
+            
+            // 模拟消息调度率
+            const messageRate = Math.floor(Math.random() * 5000) + 2000;
+            document.getElementById('messageRate').textContent = messageRate.toLocaleString();
+            
+            // 模拟压缩效率
+            const compressionRatio = Math.floor(Math.random() * 40) + 50;
+            document.getElementById('compressionRatio').textContent = compressionRatio + '%';
+            
+            // 模拟待发送消息数量
+            const pendingMessages = Math.floor(Math.random() * 1000) + 50;
+            document.getElementById('pendingMessages').textContent = pendingMessages.toLocaleString();
+            
+            // 更新消息优先级分布
+            const urgent = Math.floor(Math.random() * 20) + 5;
+            const high = Math.floor(Math.random() * 30) + 10;
+            const medium = Math.floor(Math.random() * 40) + 20;
+            const low = 100 - urgent - high - medium;
+            
+            priorityChart.data.datasets[0].data = [urgent, high, medium, low];
+            priorityChart.update();
+            
+            // 模拟终端列表
+            updateTerminalList();
+        }
+        
+        // 模拟终端列表更新
+        function updateTerminalList() {
+            const terminalCount = Math.floor(Math.random() * 10) + 5;
+            let html = '';
+            
+            for (let i = 0; i < terminalCount; i++) {
+                const terminalId = 'TERM' + String(i + 1).padStart(6, '0');
+                const latitude = (39.0 + Math.random() * 0.99).toFixed(4);
+                const longitude = (116.0 + Math.random() * 0.99).toFixed(4);
+                const lastUpdate = new Date(Date.now() - Math.random() * 60000).toLocaleTimeString();
+                
+                html += `
+                    <div class="terminal-item">
+                        <div class="terminal-info">
+                            <div>
+                                <div class="terminal-id">${terminalId}</div>
+                                <div class="terminal-location">位置: ${latitude}, ${longitude}</div>
+                                <div class="terminal-location">最后更新: ${lastUpdate}</div>
+                            </div>
+                        </div>
+                        <div class="status-badge online">
+                            <i class="fas fa-circle"></i>
+                            在线
+                        </div>
+                    </div>
+                `;
+            }
+            
+            document.getElementById('terminalList').innerHTML = html;
+        }
+        
+        // 初始数据更新
+        updateData();
+        
+        // 每5秒更新一次数据
+        setInterval(updateData, 5000);
+    </script>
+</body>
+</html>
